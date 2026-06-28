@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>تسجيل عمليات الدفع اليومية</title>
+
+<style>
+
+body{
+font-family:Tahoma;
+background:#f4f4f4;
+margin:20px;
+}
+
+.container{
+background:white;
+padding:20px;
+border-radius:10px;
+box-shadow:0 0 10px rgba(0,0,0,.2);
+}
+
+h2{
+text-align:center;
+margin-bottom:20px;
+}
+
+.top{
+display:flex;
+justify-content:space-between;
+align-items:center;
+margin-bottom:15px;
+flex-wrap:wrap;
+gap:10px;
+}
+
+input,button{
+
+padding:8px;
+font-size:15px;
+
+}
+
+button{
+
+cursor:pointer;
+border:none;
+background:#0d6efd;
+color:white;
+border-radius:5px;
+padding:8px 15px;
+
+}
+
+button:hover{
+
+opacity:.9;
+
+}
+
+table{
+
+width:100%;
+border-collapse:collapse;
+margin-top:15px;
+
+}
+
+th{
+
+background:#0d6efd;
+color:white;
+padding:10px;
+
+}
+
+td{
+
+border:1px solid #ddd;
+padding:5px;
+text-align:center;
+
+}
+
+td input{
+
+width:100%;
+border:none;
+text-align:center;
+background:transparent;
+
+}
+
+.ok{
+
+background:#d4edda;
+color:#155724;
+font-weight:bold;
+
+}
+
+.error{
+
+background:#f8d7da;
+color:#721c24;
+font-weight:bold;
+
+}
+
+.warn{
+
+background:#fff3cd;
+color:#856404;
+font-weight:bold;
+
+}
+
+tfoot td{
+
+font-weight:bold;
+background:#eee;
+
+}
+
+.actions{
+
+margin-top:20px;
+display:flex;
+gap:10px;
+flex-wrap:wrap;
+
+}
+
+.search{
+
+margin-top:10px;
+
+}
+
+</style>
+
+</head>
+<script>
+
+const tbody=document.getElementById("tbody");
+
+document.getElementById("today").value=new Date().toISOString().split("T")[0];
+
+function addRow(data={}){
+
+let tr=document.createElement("tr");
+
+tr.innerHTML=`
+
+<td><input value="${data.name||""}" oninput="saveData()"></td>
+
+<td><input type="number" value="${data.buy||0}" oninput="calculate(this)"></td>
+
+<td><input type="number" value="${data.box||0}" oninput="calculate(this)"></td>
+
+<td><input type="number" value="${data.safe||0}" oninput="calculate(this)"></td>
+
+<td><input type="number" value="${data.reserve||0}" oninput="calculate(this)"></td>
+
+<td class="sum">0</td>
+
+<td class="status"></td>
+
+<td><input value="${data.note||""}" oninput="saveData()"></td>
+
+<td><button onclick="removeRow(this)">🗑</button></td>
+
+`;
+
+tbody.appendChild(tr);
+
+calculate(tr.querySelectorAll("input")[1]);
+
+}
+
+function calculate(el){
+
+let tr=el.parentElement.parentElement;
+
+let inputs=tr.querySelectorAll("input");
+
+let buy=Number(inputs[1].value)||0;
+
+let box=Number(inputs[2].value)||0;
+
+let safe=Number(inputs[3].value)||0;
+
+let reserve=Number(inputs[4].value)||0;
+
+let total=box+safe+reserve;
+
+tr.querySelector(".sum").innerHTML=total;
+
+let status=tr.querySelector(".status");
+
+status.className="status";
+
+if(total==buy){
+
+status.innerHTML="✔ متطابق";
+
+status.classList.add("ok");
+
+}
+
+else if(total<buy){
+
+status.innerHTML="❌ ناقص "+(buy-total);
+
+status.classList.add("error");
+
+}
+
+else{
+
+status.innerHTML="⚠ زيادة "+(total-buy);
+
+status.classList.add("warn");
+
+}
+
+updateTotals();
+
+saveData();
+
+}
+
+function removeRow(btn){
+
+btn.parentElement.parentElement.remove();
+
+updateTotals();
+
+saveData();
+
+}
+
+function updateTotals(){
+
+let purchase=0;
+
+let box=0;
+
+let safe=0;
+
+let reserve=0;
+
+let total=0;
+
+document.querySelectorAll("#tbody tr").forEach(tr=>{
+
+let i=tr.querySelectorAll("input");
+
+purchase+=Number(i[1].value)||0;
+
+box+=Number(i[2].value)||0;
+
+safe+=Number(i[3].value)||0;
+
+reserve+=Number(i[4].value)||0;
+
+total+=Number(tr.querySelector(".sum").innerHTML)||0;
+
+});
+
+document.getElementById("tpurchase").innerHTML=purchase;
+
+document.getElementById("tbox").innerHTML=box;
+
+document.getElementById("tsafe").innerHTML=safe;
+
+document.getElementById("treserve").innerHTML=reserve;
+
+document.getElementById("ttotal").innerHTML=total;
+
+}
+
+function saveData(){
+
+let rows=[];
+
+document.querySelectorAll("#tbody tr").forEach(tr=>{
+
+let i=tr.querySelectorAll("input");
+
+rows.push({
+
+name:i[0].value,
+
+buy:i[1].value,
+
+box:i[2].value,
+
+safe:i[3].value,
+
+reserve:i[4].value,
+
+note:i[5].value
+
+});
+
+});
+
+localStorage.setItem("payments",JSON.stringify(rows));
+
+localStorage.setItem("date",document.getElementById("today").value);
+
+}
+
+function loadData(){
+
+let date=localStorage.getItem("date");
+
+if(date)document.getElementById("today").value=date;
+
+let data=JSON.parse(localStorage.getItem("payments")||"[]");
+
+if(data.length==0){
+
+addRow();
+
+return;
+
+}
+
+data.forEach(r=>addRow(r));
+
+}
+
+function clearData(){
+
+if(confirm("هل تريد حذف جميع البيانات؟")){
+
+localStorage.clear();
+
+location.reload();
+
+}
+
+}
+
+document.getElementById("search").addEventListener("keyup",function(){
+
+let txt=this.value.toLowerCase();
+
+document.querySelectorAll("#tbody tr").forEach(tr=>{
+
+let name=tr.querySelector("input").value.toLowerCase();
+
+tr.style.display=name.includes(txt)?"":"none";
+
+});
+
+});
+
+function exportCSV(){
+
+let csv="العميل,المشتريات,الصندوق,الخزنة,الاحتياطي,المجموع,الحالة\n";
+
+document.querySelectorAll("#tbody tr").forEach(tr=>{
+
+let i=tr.querySelectorAll("input");
+
+csv+=
+
+i[0].value+","+
+
+i[1].value+","+
+
+i[2].value+","+
+
+i[3].value+","+
+
+i[4].value+","+
+
+tr.querySelector(".sum").innerHTML+","+
+
+tr.querySelector(".status").innerText+"\n";
+
+});
+
+let blob=new Blob([csv],{type:"text/csv;charset=utf-8;"});
+
+let a=document.createElement("a");
+
+a.href=URL.createObjectURL(blob);
+
+a.download="payments.csv";
+
+a.click();
+
+}
+
+loadData();
+
+</script>
+
+</body>
+</html>
+<body>
+
+<div class="container">
+
+<h2>تسجيل عمليات الدفع اليومية</h2>
+
+<div class="top">
+
+<div>
+
+التاريخ
+
+<input type="date" id="today">
+
+</div>
+
+<div>
+
+بحث
+
+<input type="text" id="search" placeholder="اسم العميل">
+
+</div>
+
+</div>
+
+<table id="table">
+
+<thead>
+
+<tr>
+
+<th>العميل</th>
+
+<th>المشتريات</th>
+
+<th>الصندوق</th>
+
+<th>الخزنة</th>
+
+<th>الاحتياطي</th>
+
+<th>المجموع</th>
+
+<th>الحالة</th>
+
+<th>ملاحظات</th>
+
+<th>حذف</th>
+
+</tr>
+
+</thead>
+
+<tbody id="tbody">
+
+</tbody>
+
+<tfoot>
+
+<tr>
+
+<td>الإجمالي</td>
+
+<td id="tpurchase">0</td>
+
+<td id="tbox">0</td>
+
+<td id="tsafe">0</td>
+
+<td id="treserve">0</td>
+
+<td id="ttotal">0</td>
+
+<td colspan="3"></td>
+
+</tr>
+
+</tfoot>
+
+</table>
+
+<div class="actions">
+
+<button onclick="addRow()">
+إضافة عملية
+</button>
+
+<button onclick="window.print()">
+طباعة
+</button>
+
+<button onclick="exportCSV()">
+Excel
+</button>
+
+<button onclick="clearData()">
+مسح البيانات
+</button>
+
+</div>
+
+</div>
